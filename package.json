@@ -1,0 +1,17 @@
+{
+  "name": "marketsphere",
+  "private": true,
+  "workspaces": [
+    "apps/web",
+    "apps/api"
+  ],
+  "scripts": {
+    "dev": "npm run dev --workspace=@marketsphere/web",
+    "build": "npm run build --workspace=@marketsphere/web",
+    "test": "npm run test:api && npm run test:recommendation",
+    "test:api": "npm run test --workspace=@marketsphere/api",
+    "test:recommendation": "python3 -m pytest apps/recommendation",
+    "api": "npm run dev --workspace=@marketsphere/api",
+    "migrate": "npm run migrate --workspace=@marketsphere/api"
+  }
+}

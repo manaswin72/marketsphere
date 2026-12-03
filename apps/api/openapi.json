@@ -1,0 +1,61 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "MarketSphere Commerce API",
+    "version": "1.0.0",
+    "description": "Multi-vendor marketplace API. Payment and shipping integrations use signed local sandbox events."
+  },
+  "servers": [{ "url": "http://localhost:4000/api/v1" }],
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": { "type": "http", "scheme": "bearer", "bearerFormat": "JWT" }
+    }
+  },
+  "paths": {
+    "/health": { "get": { "summary": "Liveness check", "responses": { "200": { "description": "Service is alive" } } } },
+    "/ready": { "get": { "summary": "Database readiness check", "responses": { "200": { "description": "Ready" }, "500": { "description": "Database unavailable" } } } },
+    "/auth/register": { "post": { "summary": "Register customer account", "responses": { "201": { "description": "Registered" }, "409": { "description": "Email already registered" } } } },
+    "/auth/login": { "post": { "summary": "Sign in and issue access/refresh tokens", "responses": { "200": { "description": "Authenticated" }, "401": { "description": "Invalid credentials" } } } },
+    "/auth/refresh": { "post": { "summary": "Rotate refresh token", "responses": { "200": { "description": "New token pair" }, "401": { "description": "Invalid or expired token" } } } },
+    "/auth/logout": { "post": { "summary": "Revoke refresh token", "responses": { "204": { "description": "Signed out" } } } },
+    "/auth/me": { "get": { "security": [{ "bearerAuth": [] }], "summary": "Get current account", "responses": { "200": { "description": "Current user" }, "401": { "description": "Unauthenticated" } } } },
+    "/products": { "get": { "summary": "Search and filter paginated products", "parameters": [{ "name": "q", "in": "query", "schema": { "type": "string" } }, { "name": "category", "in": "query", "schema": { "type": "string" } }, { "name": "page", "in": "query", "schema": { "type": "integer", "minimum": 1 } }, { "name": "limit", "in": "query", "schema": { "type": "integer", "minimum": 1, "maximum": 100 } }], "responses": { "200": { "description": "Paginated product catalog" } } } },
+    "/products/{productId}": { "get": { "summary": "Product details, variants, and reviews", "parameters": [{ "name": "productId", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }], "responses": { "200": { "description": "Product details" }, "404": { "description": "Not found" } } } },
+    "/seller/applications": { "post": { "security": [{ "bearerAuth": [] }], "summary": "Apply to become a seller", "responses": { "201": { "description": "Application received" } } } },
+    "/seller/products": {
+      "get": { "security": [{ "bearerAuth": [] }], "summary": "List owned products", "responses": { "200": { "description": "Seller catalog" } } },
+      "post": { "security": [{ "bearerAuth": [] }], "summary": "Create product and SKU variants", "responses": { "201": { "description": "Created" } } }
+    },
+    "/seller/products/{productId}": { "patch": { "security": [{ "bearerAuth": [] }], "summary": "Update owned product", "responses": { "200": { "description": "Updated" }, "404": { "description": "Not found or not owned" } } } },
+    "/seller/inventory": { "get": { "security": [{ "bearerAuth": [] }], "summary": "List seller stock levels", "responses": { "200": { "description": "SKU stock levels" } } } },
+    "/seller/inventory/{skuId}/adjust": { "post": { "security": [{ "bearerAuth": [] }], "summary": "Adjust stock with idempotency key and reason", "parameters": [{ "name": "skuId", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }, { "name": "Idempotency-Key", "in": "header", "required": true, "schema": { "type": "string" } }], "responses": { "200": { "description": "Adjusted or duplicate" }, "409": { "description": "Insufficient stock or scope conflict" } } } },
+    "/cart": { "get": { "security": [{ "bearerAuth": [] }], "summary": "Get customer cart", "responses": { "200": { "description": "Cart with prices and subtotal" } } } },
+    "/cart/items": { "put": { "security": [{ "bearerAuth": [] }], "summary": "Set cart item quantity", "responses": { "200": { "description": "Cart updated" }, "409": { "description": "Insufficient stock" } } } },
+    "/reservations": { "post": { "security": [{ "bearerAuth": [] }], "summary": "Reserve SKU stock for fifteen minutes", "parameters": [{ "name": "Idempotency-Key", "in": "header", "required": true, "schema": { "type": "string" } }], "responses": { "201": { "description": "Reserved" }, "409": { "description": "Insufficient stock" } } } },
+    "/reservations/{reservationId}/release": { "post": { "security": [{ "bearerAuth": [] }], "summary": "Release a reservation", "responses": { "200": { "description": "Released" } } } },
+    "/promotions/validate": { "post": { "security": [{ "bearerAuth": [] }], "summary": "Validate promotion code", "responses": { "200": { "description": "Promotion details" }, "404": { "description": "Invalid or expired" } } } },
+    "/checkout": { "post": { "security": [{ "bearerAuth": [] }], "summary": "Atomically place order using sandbox payment and shipping", "parameters": [{ "name": "Idempotency-Key", "in": "header", "required": true, "schema": { "type": "string" } }], "responses": { "201": { "description": "Order placed" }, "409": { "description": "Stock conflict" } } } },
+    "/orders": { "get": { "security": [{ "bearerAuth": [] }], "summary": "List orders visible to current role", "responses": { "200": { "description": "Orders" } } } },
+    "/orders/{orderId}": { "get": { "security": [{ "bearerAuth": [] }], "summary": "Order details and tracking", "responses": { "200": { "description": "Order" }, "404": { "description": "Not found" } } } },
+    "/returns": {
+      "get": { "security": [{ "bearerAuth": [] }], "summary": "List return requests", "responses": { "200": { "description": "Return requests" } } },
+      "post": { "security": [{ "bearerAuth": [] }], "summary": "Request return for owned order", "responses": { "201": { "description": "Return requested" } } }
+    },
+    "/returns/{returnId}": { "patch": { "security": [{ "bearerAuth": [] }], "summary": "Approve or reject return; approval records sandbox refund and restock", "responses": { "200": { "description": "Return processed" } } } },
+    "/reviews": { "post": { "security": [{ "bearerAuth": [] }], "summary": "Review product from delivered purchase", "responses": { "201": { "description": "Review created" }, "403": { "description": "Verified purchase required" } } } },
+    "/warehouse/orders": { "get": { "security": [{ "bearerAuth": [] }], "summary": "List fulfillable orders", "responses": { "200": { "description": "Warehouse queue" } } } },
+    "/warehouse/orders/{orderId}/status": { "patch": { "security": [{ "bearerAuth": [] }], "summary": "Transition order to shipped or delivered", "responses": { "200": { "description": "Order transitioned" }, "409": { "description": "Invalid transition" } } } },
+    "/support/tickets": {
+      "get": { "security": [{ "bearerAuth": [] }], "summary": "List support tickets", "responses": { "200": { "description": "Tickets" } } },
+      "post": { "security": [{ "bearerAuth": [] }], "summary": "Open customer support ticket", "responses": { "201": { "description": "Ticket opened" } } }
+    },
+    "/support/tickets/{ticketId}": { "patch": { "security": [{ "bearerAuth": [] }], "summary": "Assign or resolve ticket", "responses": { "200": { "description": "Ticket updated" } } } },
+    "/admin/reports/summary": { "get": { "security": [{ "bearerAuth": [] }], "summary": "Marketplace KPI summary", "responses": { "200": { "description": "Counts and revenue" } } } },
+    "/admin/metrics": { "get": { "security": [{ "bearerAuth": [] }], "summary": "Operational queue metrics", "responses": { "200": { "description": "Queue counts" } } } },
+    "/admin/promotions": { "post": { "security": [{ "bearerAuth": [] }], "summary": "Create promotion", "responses": { "201": { "description": "Promotion created" } } } },
+    "/admin/settlements/generate": { "post": { "security": [{ "bearerAuth": [] }], "summary": "Calculate seller net payouts for a period", "responses": { "201": { "description": "Settlement batch" } } } },
+    "/integrations/payments/webhook": { "post": { "summary": "Signed and idempotent sandbox payment event", "parameters": [{ "name": "X-Provider-Signature", "in": "header", "required": true, "schema": { "type": "string" } }], "responses": { "202": { "description": "Accepted" }, "401": { "description": "Invalid signature" } } } },
+    "/integrations/shipping/webhook": { "post": { "summary": "Signed and idempotent sandbox shipping event", "parameters": [{ "name": "X-Provider-Signature", "in": "header", "required": true, "schema": { "type": "string" } }], "responses": { "202": { "description": "Accepted" }, "401": { "description": "Invalid signature" } } } },
+    "/uploads": { "post": { "security": [{ "bearerAuth": [] }], "summary": "Upload validated JPEG, PNG, or WebP image (5 MB max)", "requestBody": { "content": { "multipart/form-data": { "schema": { "type": "object", "properties": { "image": { "type": "string", "format": "binary" } } } } } }, "responses": { "201": { "description": "Uploaded" }, "400": { "description": "Invalid image" } } } }
+  }
+}

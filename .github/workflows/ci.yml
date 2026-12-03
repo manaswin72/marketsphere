@@ -1,0 +1,45 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: marketsphere
+          POSTGRES_USER: marketsphere
+          POSTGRES_PASSWORD: marketsphere
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U marketsphere -d marketsphere"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgres://marketsphere:marketsphere@localhost:5432/marketsphere
+      JWT_SECRET: ci-only-jwt-secret
+      PAYMENT_WEBHOOK_SECRET: ci-only-payment-secret
+      SHIPPING_WEBHOOK_SECRET: ci-only-shipping-secret
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run test:api
+      - run: npm run build
+      - run: npm audit --omit=dev
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -r apps/recommendation/requirements.txt
+      - run: python -m pytest apps/recommendation
+      - run: docker compose config -q
+      - run: docker compose build

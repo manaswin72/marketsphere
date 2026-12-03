@@ -1,0 +1,75 @@
+{
+  "info": {
+    "_postman_id": "7439ea99-66e2-40c2-9f7d-1d589ab4c51f",
+    "name": "MarketSphere Commerce API",
+    "description": "Local sandbox API workflow. Sign in with a demo customer, then run catalog, cart, checkout, and order requests.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:4000/api/v1" },
+    { "key": "rootUrl", "value": "http://localhost:4000" },
+    { "key": "accessToken", "value": "" },
+    { "key": "skuId", "value": "" },
+    { "key": "orderId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Health and docs",
+      "item": [
+        { "name": "Readiness", "request": { "method": "GET", "url": "{{baseUrl}}/ready" } },
+        { "name": "OpenAPI document", "request": { "method": "GET", "url": "{{rootUrl}}/openapi.json" } }
+      ]
+    },
+    {
+      "name": "Customer purchase",
+      "item": [
+        {
+          "name": "Login as demo customer",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["const data = pm.response.json();", "pm.collectionVariables.set('accessToken', data.accessToken);"] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"email\":\"demo.customer@marketsphere.test\",\"password\":\"MarketSphere-demo!\"}" },
+            "url": "{{baseUrl}}/auth/login"
+          }
+        },
+        {
+          "name": "Search catalog",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["const data = pm.response.json();", "if (data.data[0]) pm.collectionVariables.set('skuId', data.data[0].skuId);"] } }],
+          "request": { "method": "GET", "url": "{{baseUrl}}/products?page=1&limit=10" }
+        },
+        {
+          "name": "Add first product to cart",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"skuId\":\"{{skuId}}\",\"quantity\":1}" },
+            "url": "{{baseUrl}}/cart/items"
+          }
+        },
+        {
+          "name": "Get cart",
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/cart" }
+        },
+        {
+          "name": "Checkout (sandbox)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.collectionVariables.set('orderId', pm.response.json().id);"] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }, { "key": "Content-Type", "value": "application/json" }, { "key": "Idempotency-Key", "value": "{{$guid}}" }],
+            "body": { "mode": "raw", "raw": "{\"promotionCode\":\"WELCOME10\"}" },
+            "url": "{{baseUrl}}/checkout"
+          }
+        },
+        {
+          "name": "List my orders",
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/orders" }
+        },
+        {
+          "name": "Get order details",
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/orders/{{orderId}}" }
+        }
+      ]
+    }
+  ]
+}
